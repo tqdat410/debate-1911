@@ -7,6 +7,7 @@ interface ArgumentInputProps {
   isLoading: boolean;
   currentRound: number;
   disabled?: boolean;
+  draftValue?: string;
 }
 
 // Round info
@@ -20,9 +21,16 @@ const LINE_HEIGHT = 24; // pixels per line
 const MAX_LINES = 10;
 const MIN_HEIGHT = 60; // minimum height in pixels
 
-export function ArgumentInput({ onSubmit, isLoading, currentRound, disabled }: ArgumentInputProps) {
+export function ArgumentInput({ onSubmit, isLoading, currentRound, disabled, draftValue }: ArgumentInputProps) {
   const [argument, setArgument] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Sync draftValue to state when it changes
+  useEffect(() => {
+    if (draftValue) {
+      setArgument(draftValue);
+    }
+  }, [draftValue]);
 
   // Auto-resize textarea based on content
   useEffect(() => {

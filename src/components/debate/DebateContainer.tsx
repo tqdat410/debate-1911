@@ -6,6 +6,7 @@ import { startDebate, submitArgument, requestJudgment } from '@/lib/api';
 import { ViewpointSelector } from './ViewpointSelector';
 import { DebateThread } from './DebateThread';
 import { ArgumentInput } from './ArgumentInput';
+import { toast } from 'sonner';
 
 const initialState: DebateState = {
   phase: 'select',
@@ -32,6 +33,7 @@ const roundInfo = [
 export function DebateContainer() {
   const [state, setState] = useState<DebateState>(initialState);
   const [verdict, setVerdict] = useState<JudgeResponse | null>(null);
+  const [draftArgument, setDraftArgument] = useState<string>('');
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Check if scrolled to bottom
@@ -73,16 +75,20 @@ export function DebateContainer() {
         isLoading: false,
       }));
     } catch (error) {
+      console.error(error);
       setState(prev => ({
         ...prev,
         isLoading: false,
-        error: error instanceof Error ? error.message : 'Có lỗi xảy ra',
       }));
+      toast.error('Có lỗi xảy ra. Hãy thử lại.');
     }
   };
 
   const handleSubmitArgument = async (argumentText: string) => {
     if (!state.playerViewpoint) return;
+
+    // Clear draft when submitting
+    setDraftArgument('');
 
     const currentRound = state.roundNumber;
     const playerMessage: DebateMessage = {
@@ -194,20 +200,31 @@ ${safeResponse.keyMoment ? `⭐ ĐIỂM NHẤN QUYẾT ĐỊNH:\n${safeResponse.
         }));
       }
     } catch (error) {
+      console.error(error);
+      // Undo optimistic update
       setState(prev => ({
         ...prev,
-        // Revert phase if needed, though 'debate' is safe fallback
-        phase: currentRound >= 3 ? 'debate' : 'debate', 
-        roundNumber: currentRound, // Revert round number on error
+        // Revert phase and round based on where we started
+        phase: 'debate', 
+        roundNumber: currentRound, 
         isLoading: false,
-        error: error instanceof Error ? error.message : 'Có lỗi xảy ra',
+        // Remove the last message (the player's message) from history
+        debateHistory: prev.debateHistory.slice(0, -1),
+        error: null, 
       }));
+      
+      // Restore the text to input
+      setDraftArgument(argumentText);
+      
+      // Show toast
+      toast.error('Có lỗi xảy ra. Hãy thử lại.');
     }
   };
 
   const handlePlayAgain = () => {
     setState(initialState);
     setVerdict(null);
+    setDraftArgument('');
   };
 
   // Get AI viewpoint (opposite of player)
@@ -342,22 +359,6 @@ ${safeResponse.keyMoment ? `⭐ ĐIỂM NHẤN QUYẾT ĐỊNH:\n${safeResponse.
         }}
       />
 
-      {/* Error display */}
-      {state.error && (
-        <div
-          className="mx-4 p-4 rounded-lg flex-shrink-0"
-          style={{ backgroundColor: 'oklch(0.90 0.08 25)', color: 'oklch(0.35 0.10 25)' }}
-        >
-          <p className="text-sm" style={{ fontFamily: '"Crimson Text", serif' }}>{state.error}</p>
-          <button
-            className="mt-2 text-sm underline"
-            onClick={() => setState(prev => ({ ...prev, error: null }))}
-          >
-            Đóng
-          </button>
-        </div>
-      )}
-
       {/* Scrollable Chat Area with custom scrollbar */}
       <div
         ref={scrollRef}
@@ -379,6 +380,7 @@ ${safeResponse.keyMoment ? `⭐ ĐIỂM NHẤN QUYẾT ĐỊNH:\n${safeResponse.
           isLoading={state.isLoading}
           currentRound={state.roundNumber}
           disabled={state.phase !== 'debate' || state.isLoading}
+          draftValue={draftArgument}
         />
       </div>
     </div>

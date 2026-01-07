@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Toaster } from 'sonner';
 
 export const metadata: Metadata = {
   title: "Debate 1911 | Tranh Luận Lịch Sử",
@@ -23,6 +24,7 @@ export default function RootLayout({
       </head>
       <body className="antialiased">
         {children}
+        <Toaster position="bottom-left" richColors />
       </body>
     </html>
   );
